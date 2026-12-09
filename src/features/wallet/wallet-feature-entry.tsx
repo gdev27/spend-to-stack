@@ -1,13 +1,5 @@
-import { ScrollView } from 'react-native'
-import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
-import { RoundupFeature } from '@/features/roundup/roundup-feature'
+import { StackFeatureHome } from '@/features/stack/stack-feature-home'
 
 export function WalletFeatureEntry() {
-  return (
-    <ShellUiPage>
-      <ScrollView contentContainerClassName="pb-10">
-        <RoundupFeature />
-      </ScrollView>
-    </ShellUiPage>
-  )
+  return <StackFeatureHome />
 }
