@@ -78,6 +78,15 @@ Stacking builds one Memo Program transaction per pending round-up and passes the
 
 The optional swap calls Jupiter `GET /swap/v2/order` through `GET /quote`, the wallet signs that transaction, and `POST /quote` forwards the signed transaction to Jupiter `POST /swap/v2/execute`. `JUPITER_API_KEY` stays on the proxy. The swap is offered only when the selected cluster is mainnet, the target is not already USDC, and `getTokenAccountsByOwner` shows a USDC balance (`EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`).
 
+## Screenshots
+
+Add 2–4 captures under `docs/` before submission:
+
+- `docs/01-simulate-spend.png`
+- `docs/02-convert-roundup.png`
+- `docs/03-sign-memos.png`
+- `docs/04-jupiter-batch.png`
+
 ## Scripts
 
 ```bash
