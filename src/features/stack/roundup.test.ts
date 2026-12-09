@@ -68,6 +68,9 @@ test('parses European decimal commas and trailing currency codes', () => {
   assert.equal(coded?.roundup, 0.9)
   assert.equal(coded?.currency, 'USD')
   assert.equal(coded?.merchant, 'Cafe Nero')
+  assert.equal(parseSpend('14,40 EUR')?.amount, 14.4)
+  assert.equal(parseSpend('14,40 EUR')?.currency, 'EUR')
+  assert.equal(parseSpend('14,40 EUR')?.roundup, 0.6)
 })
 
 test('whole amounts have a zero round-up and junk text does not parse', () => {
@@ -119,6 +122,9 @@ test('pending totals skip signed rows and zero round-ups', () => {
     { currency: 'EUR', roundup: 0.4 },
     { currency: 'EUR', roundup: 0 },
     { currency: 'USD', memoSignature: 'sig', roundup: 0.2 },
+    { currency: 'USD', signature: 'sent', roundup: 0.3 },
+    { currency: 'USD', roundup: 0.4, status: 'stacked' },
+    { currency: 'GBP', roundup: 0.5, status: 'bought' },
     { currency: 'GBP', roundup: 0.01 },
   ])
   assert.deepEqual(totals, { EUR: 1, GBP: 0.01 })

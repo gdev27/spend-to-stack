@@ -2,14 +2,21 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#10110F",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "package": "com.longtail.spendtostack",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "SEND",
+          "category": ["DEFAULT"],
+          "data": [{ "mimeType": "text/plain" }]
+        }
+      ]
     },
     "experiments": {
       "reactCompiler": true,
@@ -35,13 +42,14 @@
         {
           "android": {
             "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
+            "imageWidth": 96
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#10110F"
         }
       ],
       "expo-status-bar",
       "expo-font",
+      "expo-notifications",
       "./plugins/with-cleartext.js"
     ],
     "scheme": "spend-to-stack",

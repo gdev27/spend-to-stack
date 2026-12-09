@@ -3,7 +3,7 @@ import '../global.css'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Tabs } from 'expo-router/js-tabs'
 import { AppProviders } from '@/features/core/data-access/app-providers'
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { FONT_SANS_MEDIUM, useTheme } from '@/features/shell/data-access/use-theme'
 
 export default function Layout() {
   return (
@@ -14,7 +14,7 @@ export default function Layout() {
 }
 
 function AppTabs() {
-  const { backgroundColor, isDark, mutedColor, tintColor } = useTheme()
+  const { backgroundColor, lineColor, mutedColor, tintColor } = useTheme()
 
   return (
     <Tabs
@@ -24,9 +24,10 @@ function AppTabs() {
         tabBarActiveTintColor: tintColor,
         tabBarHideOnKeyboard: true,
         tabBarInactiveTintColor: mutedColor,
+        tabBarLabelStyle: { fontFamily: FONT_SANS_MEDIUM, fontSize: 11 },
         tabBarStyle: {
           backgroundColor,
-          borderTopColor: isDark ? '#1F2937' : '#E5E7EB',
+          borderTopColor: lineColor,
         },
       }}
     >
@@ -42,10 +43,7 @@ function AppTabs() {
       <Tabs.Screen
         name="tools"
         options={{
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'construct' : 'construct-outline'} size={size} />
-          ),
-          title: 'Tools',
+          href: null,
         }}
       />
       <Tabs.Screen

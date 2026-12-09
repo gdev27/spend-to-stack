@@ -37,6 +37,7 @@ function walk(dir) {
       continue
     }
     if (!/\.(ts|tsx|js|jsx|mjs|cjs|json|md|env|yml|yaml)$/.test(name) || name.endsWith('.env.example')) continue
+    if (name === '.env' || name === '.env.local' || name.endsWith('.env.local')) continue
     const text = readFileSync(path, 'utf8')
     if (keyAssignment.test(text)) fail(`Possible hardcoded key in ${path}`)
     if (cgToken.test(text)) fail(`Possible CoinGecko token in ${path}`)

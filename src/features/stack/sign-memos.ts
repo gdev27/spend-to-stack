@@ -1,71 +1,130 @@
 import { getAddMemoInstruction } from '@solana-program/memo'
 import {
   address,
-  appendTransactionMessageInstruction,
+  appendTransactionMessageInstructions,
   compileTransaction,
+  compileTransactionMessage,
   createTransactionMessage,
-  getSignatureFromTransaction,
+  getBase58Decoder,
+  getBase64Decoder,
+  getCompiledTransactionMessageEncoder,
   pipe,
   setTransactionMessageFeePayer,
   setTransactionMessageLifetimeUsingBlockhash,
-  type Transaction,
+  type Address,
+  type Blockhash,
+  type Lamports,
+  type TransactionMessageBytesBase64,
 } from '@solana/kit'
 import type { Account, useMobileWallet } from '@wallet-ui/react-native-kit'
 
 import type { SolanaClient } from '@/features/cluster/data-access/create-solana-client'
-import type { LedgerEntry } from '@/features/stack/ledger'
-import { memoText } from '@/features/stack/roundup'
+import { packBatches } from '@/features/stack/batch'
+import type { LedgerEntry } from '@/features/stack/ledger-model'
+import { memoText, roundupStatus } from '@/features/stack/roundup'
+import { assertCanPayTransactionFee } from '@/features/wallet/util/assert-can-pay-transaction-fee'
 
-export const STACK_BATCH_LIMIT = 8
-
-export function pendingStackEntries(entries: LedgerEntry[]): LedgerEntry[] {
-  return entries.filter((entry) => !entry.memoSignature && entry.roundup > 0)
+const PACKET_DATA_SIZE = 1232
+const SIGNATURE_OVERHEAD = 65
+const ESTIMATE_PAYER = address('11111111111111111111111111111111')
+const ESTIMATE_BLOCKHASH = {
+  blockhash: '11111111111111111111111111111111' as Blockhash,
+  lastValidBlockHeight: 0n,
 }
 
-export async function signRoundupMemos({
+type Lifetime = {
+  blockhash: Blockhash
+  lastValidBlockHeight: bigint
+}
+
+export function pendingStackEntries(entries: readonly LedgerEntry[]): LedgerEntry[] {
+  return entries.filter((entry) => roundupStatus(entry) === 'waiting' && entry.roundup > 0)
+}
+
+function oldestFirst(entries: readonly LedgerEntry[]): LedgerEntry[] {
+  return pendingStackEntries(entries)
+    .slice()
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+}
+
+function memoMessage(batch: readonly LedgerEntry[], symbol: string, feePayer: Address, lifetime: Lifetime) {
+  const instructions = batch.map((entry) => getAddMemoInstruction({ memo: memoText(entry, symbol) }))
+  return pipe(
+    createTransactionMessage({ version: 0 }),
+    (transaction) => setTransactionMessageFeePayer(feePayer, transaction),
+    (transaction) => setTransactionMessageLifetimeUsingBlockhash(lifetime, transaction),
+    (transaction) => appendTransactionMessageInstructions(instructions, transaction),
+  )
+}
+
+function fits(batch: readonly LedgerEntry[], symbol: string, feePayer: Address, lifetime: Lifetime): boolean {
+  const encoded = getCompiledTransactionMessageEncoder().encode(
+    compileTransactionMessage(memoMessage(batch, symbol, feePayer, lifetime)),
+  )
+  return encoded.length + SIGNATURE_OVERHEAD <= PACKET_DATA_SIZE
+}
+
+export function planStackBatches(entries: readonly LedgerEntry[], symbol: string): LedgerEntry[][] {
+  return packBatches(oldestFirst(entries), (batch) => fits(batch, symbol, ESTIMATE_PAYER, ESTIMATE_BLOCKHASH))
+}
+
+function signatureString(value: unknown): string {
+  if (typeof value === 'string' && value.length > 0) return value
+  if (value instanceof Uint8Array) {
+    const text = getBase58Decoder().decode(value)
+    if (text) return text
+  }
+  throw new Error('Wallet did not return a signature.')
+}
+
+export async function sendRoundupStack({
   account,
   client,
   entries,
-  signTransactions,
+  signAndSendTransactions,
   symbol,
 }: {
   account: Account
   client: SolanaClient
-  entries: LedgerEntry[]
-  signTransactions: ReturnType<typeof useMobileWallet>['signTransactions']
+  entries: readonly LedgerEntry[]
+  signAndSendTransactions: ReturnType<typeof useMobileWallet>['signAndSendTransactions']
   symbol: string
 }): Promise<{ id: string; signature: string }[]> {
-  const batch = pendingStackEntries(entries).slice(0, STACK_BATCH_LIMIT)
-  if (batch.length === 0) {
-    throw new Error('No round-ups are waiting to stack.')
-  }
+  const waiting = oldestFirst(entries)
+  if (waiting.length === 0) throw new Error('No round-ups are waiting to stack.')
 
-  const { value: latestBlockhash } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
+  const {
+    context: { slot },
+    value: latestBlockhash,
+  } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
   const feePayer = address(account.address)
-  const transactions: Transaction[] = batch.map((entry) => {
-    const message = pipe(
-      createTransactionMessage({ version: 0 }),
-      (transactionMessage) => setTransactionMessageFeePayer(feePayer, transactionMessage),
-      (transactionMessage) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, transactionMessage),
-      (transactionMessage) =>
-        appendTransactionMessageInstruction(
-          getAddMemoInstruction({ memo: memoText(entry, symbol) }),
-          transactionMessage,
-        ),
-    )
-    return compileTransaction(message)
-  })
+  const batches = packBatches(waiting, (batch) => fits(batch, symbol, feePayer, latestBlockhash))
+  const messages = batches.map((batch) => memoMessage(batch, symbol, feePayer, latestBlockhash))
 
-  const signed = await signTransactions(transactions)
-  if (!Array.isArray(signed) || signed.length !== transactions.length) {
-    throw new Error('Wallet did not return a signature for every memo.')
+  let feeTotal = 0n
+  for (const message of messages) {
+    const encoded = getCompiledTransactionMessageEncoder().encode(compileTransactionMessage(message))
+    const { value: fee } = await client.rpc
+      .getFeeForMessage(getBase64Decoder().decode(encoded) as TransactionMessageBytesBase64, {
+        commitment: 'confirmed',
+      })
+      .send()
+    if (fee == null) throw new Error('Unable to estimate the transaction fee. Try again.')
+    feeTotal += fee
+  }
+  const { value: balance } = await client.rpc.getBalance(feePayer, { commitment: 'confirmed' }).send()
+  assertCanPayTransactionFee({ balance, fee: feeTotal as Lamports })
+
+  const signatures = await signAndSendTransactions(
+    messages.map((message) => compileTransaction(message)),
+    slot,
+  )
+  if (!Array.isArray(signatures) || signatures.length !== messages.length) {
+    throw new Error('Wallet did not return a signature for every transaction.')
   }
 
-  return batch.map((entry, index) => {
-    const signature = getSignatureFromTransaction(signed[index])
-    if (!signature) {
-      throw new Error('A memo was signed without a signature.')
-    }
-    return { id: entry.id, signature: String(signature) }
+  return batches.flatMap((batch, index) => {
+    const signature = signatureString(signatures[index])
+    return batch.map((entry) => ({ id: entry.id, signature }))
   })
 }

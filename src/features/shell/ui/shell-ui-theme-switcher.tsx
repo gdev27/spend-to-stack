@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
 import type { Theme } from '@/features/shell/data-access/use-theme'
-import { setTheme, useTheme } from '@/features/shell/data-access/use-theme'
+import { FONT_SANS_SEMIBOLD, setTheme, useTheme } from '@/features/shell/data-access/use-theme'
 
 type ThemeIcon = ComponentProps<typeof Ionicons>['name']
 
@@ -18,7 +18,7 @@ export function ShellUiThemeSwitcher() {
   const { activeTheme, themes } = useTheme()
 
   return (
-    <View className="flex-row rounded-2xl border border-neutral-200 bg-neutral-100 p-1 dark:border-neutral-800 dark:bg-neutral-950">
+    <View className="flex-row rounded-[20px] border border-[#E4E0D8] bg-[#F6F5F2] p-1 dark:border-[rgba(244,241,234,0.10)] dark:bg-[#10110F]">
       {themes.map((theme) => {
         const isSelected = activeTheme === theme.name
 
@@ -47,24 +47,26 @@ function ThemeSwitcherItem({
   label: string
   onPress(): void
 }) {
-  const color = isSelected ? '#208AEF' : '#737373'
+  const { foregroundColor, mutedColor } = useTheme()
+  const color = isSelected ? foregroundColor : mutedColor
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
       className={cn(
-        'min-h-16 flex-1 items-center justify-center gap-1 rounded-xl px-2 py-2',
-        isSelected ? 'bg-white dark:bg-neutral-900' : 'bg-transparent',
+        'min-h-16 flex-1 items-center justify-center gap-1 rounded-[14px] px-2 py-2',
+        isSelected ? 'bg-white dark:bg-[#1C1B17]' : 'bg-transparent',
       )}
       onPress={onPress}
     >
       <Ionicons color={color} name={icon} size={22} />
       <Text
         className={cn(
-          'text-sm font-semibold',
-          isSelected ? 'text-blue-600 dark:text-blue-300' : 'text-neutral-600 dark:text-neutral-300',
+          'text-sm',
+          isSelected ? 'text-[#1A1916] dark:text-[#F4F1EA]' : 'text-[#6F6A62] dark:text-[#9C978C]',
         )}
+        style={{ fontFamily: FONT_SANS_SEMIBOLD }}
       >
         {label}
       </Text>

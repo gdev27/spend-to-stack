@@ -7,6 +7,7 @@ import { cn } from 'heroui-native/utils'
 import { Pressable, View } from 'react-native'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { networkCopy } from '@/features/stack/copy'
 
 export function AppClusterSwitcher({
   onSelectCluster,
@@ -28,10 +29,10 @@ export function AppClusterSwitcher({
           <Pressable
             accessibilityRole="button"
             className={cn(
-              'w-full flex-row items-center justify-between gap-3 rounded-2xl border px-4 py-3',
+              'w-full flex-row items-center justify-between gap-3 rounded-[20px] border-2 px-4 py-3',
               isSelected
-                ? 'border-blue-500 bg-blue-50 dark:bg-blue-950'
-                : 'border-neutral-200 bg-white dark:border-neutral-800 dark:bg-black',
+                ? 'border-[#8C6A2F] bg-white dark:border-[#E4C27A] dark:bg-[#1C1B17]'
+                : 'border-[#E4E0D8] bg-white dark:border-[rgba(244,241,234,0.10)] dark:bg-[#1C1B17]',
             )}
             key={cluster.id}
             onPress={() => {
@@ -47,14 +48,14 @@ export function AppClusterSwitcher({
                 <Label
                   className={cn(
                     'text-base font-semibold',
-                    isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-neutral-900 dark:text-white',
+                    isSelected ? 'text-[#8C6A2F] dark:text-[#E4C27A]' : 'text-[#1A1916] dark:text-[#F4F1EA]',
                   )}
                 >
                   {cluster.label}
                 </Label>
                 {isActive ? <Ionicons color="#22C55E" name="checkmark-circle" size={16} /> : null}
               </View>
-              <Description>{cluster.url || 'No RPC URL configured.'}</Description>
+              <Description>{networkCopy(cluster.id).detail}</Description>
             </View>
             <ClusterStatusChip isActive={isActive} isEnabled={cluster.isEnabled} />
           </Pressable>

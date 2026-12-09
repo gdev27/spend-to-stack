@@ -3,3 +3,24 @@
 
 @import 'heroui-native/styles';
 @source '../node_modules/heroui-native/lib';
+
+@theme {
+  --font-sans: 'InstrumentSans_400Regular';
+  --font-serif: 'InstrumentSerif_400Regular';
+  --color-canvas: #f6f5f2;
+  --color-canvas-dark: #10110f;
+  --color-surface: #ffffff;
+  --color-surface-dark: #1c1b17;
+  --color-ink: #1a1916;
+  --color-ink-dark: #f4f1ea;
+  --color-muted: #6f6a62;
+  --color-muted-dark: #9c978c;
+  --color-brass: #8c6a2f;
+  --color-brass-dark: #e4c27a;
+  --color-line: #e4e0d8;
+  --color-line-dark: rgba(244, 241, 234, 0.1);
+  --color-ok: #2e6b45;
+  --color-ok-dark: #8fbf7a;
+  --color-danger: #9a4030;
+  --color-danger-dark: #e07a68;
+}

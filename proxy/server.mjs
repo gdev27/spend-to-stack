@@ -226,13 +226,16 @@ async function handleExecute(req, res) {
   send(res, forwarded.status, forwarded.body, forwarded.headers)
 }
 
-const server = createServer(async (req, res) => {
+async function handleNodeRequest(req, res) {
   try {
     if (req.method === 'OPTIONS') {
       send(res, 204, {})
       return
     }
     const url = new URL(req.url ?? '/', 'http://localhost')
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+      url.pathname = url.pathname.replace(/^\/api/, '') || '/'
+    }
     if (req.method === 'GET' && url.pathname === '/health') {
       send(res, 200, {
         coinGecko: configured('COINGECKO_API_KEY'),
@@ -263,7 +266,9 @@ const server = createServer(async (req, res) => {
     const status = Number(error?.statusCode) || 500
     send(res, status, { error: error instanceof Error ? error.message : 'Proxy error' })
   }
-})
+}
+
+const server = createServer(handleNodeRequest)
 
 const isDirect = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirect) {
@@ -275,4 +280,5 @@ if (isDirect) {
   })
 }
 
-export { server }
+export { handleNodeRequest, server }
+export default handleNodeRequest

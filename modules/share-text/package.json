@@ -1,0 +1,10 @@
+{
+  "name": "share-text",
+  "version": "1.0.0",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*"
+  }
+}

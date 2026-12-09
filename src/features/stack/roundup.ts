@@ -112,17 +112,25 @@ export function memoText(
   const place = entry.merchant ? `at ${entry.merchant}` : 'from a spend'
   const memo = `Spend-to-Stack ${formatFiat(entry.roundup, entry.currency)} ${place} -> ${symbol} #${entry.id}`
   if (new TextEncoder().encode(memo).length > 566) {
-    throw new Error('Memo is too long for the Memo program')
+    throw new Error('A round-up note is too long for one transaction.')
   }
   return memo
 }
 
+export type RoundupStatus = 'bought' | 'stacked' | 'waiting'
+
+export function roundupStatus(entry: { memoSignature?: string; signature?: string; status?: string }): RoundupStatus {
+  if (entry.status === 'bought') return 'bought'
+  if (entry.status === 'stacked' || entry.memoSignature || entry.signature) return 'stacked'
+  return 'waiting'
+}
+
 export function pendingRoundupsByCurrency(
-  entries: { currency: FiatCurrency; memoSignature?: string; roundup: number }[],
+  entries: { currency: FiatCurrency; memoSignature?: string; roundup: number; signature?: string; status?: string }[],
 ): Partial<Record<FiatCurrency, number>> {
   const cents: Partial<Record<FiatCurrency, number>> = {}
   for (const entry of entries) {
-    if (entry.memoSignature || !(entry.roundup > 0)) continue
+    if (roundupStatus(entry) !== 'waiting' || !(entry.roundup > 0)) continue
     cents[entry.currency] = (cents[entry.currency] ?? 0) + Math.round(entry.roundup * 100)
   }
   const totals: Partial<Record<FiatCurrency, number>> = {}

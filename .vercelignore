@@ -1,0 +1,8 @@
+android
+node_modules
+.expo
+.git
+*.apk
+*.keystore
+.env
+.env.local
