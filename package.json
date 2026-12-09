@@ -15,7 +15,7 @@
                     "start":  "expo start",
                     "web":  "expo start --web",
                     "proxy":  "node proxy/server.mjs",
-                    "test":  "node --experimental-strip-types src/features/roundup/roundup.test.ts",
+                    "test":  "node --experimental-strip-types src/features/roundup/roundup.test.ts && node --experimental-strip-types --test src/features/stack/roundup.test.ts",
                     "check-secrets":  "node scripts/check-secrets.mjs"
                 },
     "displayName":  "Spend-to-Stack",
