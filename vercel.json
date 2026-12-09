@@ -1,5 +1,5 @@
 {
-  "framework": null,
+  "outputDirectory": "public",
   "installCommand": "echo skip",
   "buildCommand": "echo skip",
   "rewrites": [{ "source": "/(.*)", "destination": "/api/$1" }]
