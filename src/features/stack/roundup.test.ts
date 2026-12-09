@@ -15,7 +15,7 @@ import {
   SIMULATED_SPEND,
   tokensForRoundup,
   usdcBaseUnits,
-} from './roundup'
+} from './roundup.ts'
 
 test('simulated Rewe spend rounds €14.40 up by €0.60', () => {
   const parsed = parseSpend(SIMULATED_SPEND)
