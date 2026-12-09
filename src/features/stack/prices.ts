@@ -28,9 +28,7 @@ async function tetherFiatPerUsd(currency: FiatCurrency): Promise<number> {
 export async function fiatPerToken(asset: StackAsset, currency: FiatCurrency): Promise<number> {
   const vs = VS[currency]
   if (asset.priceSource === 'coin') {
-    const body = await requestJson<unknown>(
-      `/price?ids=${encodeURIComponent(asset.coinId)}&vs_currencies=${vs}`,
-    )
+    const body = await requestJson<unknown>(`/price?ids=${encodeURIComponent(asset.coinId)}&vs_currencies=${vs}`)
     const price = readSimplePrice(body, asset.coinId, vs)
     if (price == null) {
       throw new Error(`CoinGecko returned no ${currency} price for ${asset.symbol}.`)

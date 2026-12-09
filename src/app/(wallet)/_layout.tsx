@@ -44,7 +44,6 @@ export default function WalletLayout() {
           title: 'Activity',
         }}
       />
-
     </Stack>
   )
 }

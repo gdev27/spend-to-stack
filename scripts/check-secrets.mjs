@@ -11,9 +11,7 @@ function fail(message) {
 }
 
 try {
-  const tracked = execSync('git ls-files', { encoding: 'utf8' })
-    .split('\n')
-    .filter(Boolean)
+  const tracked = execSync('git ls-files', { encoding: 'utf8' }).split('\n').filter(Boolean)
   for (const file of tracked) {
     if (/(^|\/)\.env($|\.)/.test(file) && !file.endsWith('.env.example')) {
       fail(`Tracked env file: ${file}`)

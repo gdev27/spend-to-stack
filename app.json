@@ -41,7 +41,8 @@
         }
       ],
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      "./plugins/with-cleartext.js"
     ],
     "scheme": "spend-to-stack",
     "slug": "spend-to-stack",

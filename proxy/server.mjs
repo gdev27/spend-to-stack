@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const COIN_ID = /^[a-z0-9-]{1,64}$/
-const FIAT = new Set(['eur', 'gbp', 'usd'])
+const FIAT = /^(eur|gbp|usd)$/
 const JUPITER_ORDER = 'https://api.jup.ag/swap/v2/order'
 const JUPITER_EXECUTE = 'https://api.jup.ag/swap/v2/execute'
 
@@ -136,7 +136,7 @@ function parseCsv(value, pattern, max) {
 async function handlePrice(url, res) {
   const ids = parseCsv(url.searchParams.get('ids'), COIN_ID, 10)
   const vs = parseCsv(url.searchParams.get('vs_currencies') ?? url.searchParams.get('vs'), FIAT, 3)
-  if (!ids || !vs || vs.some((item) => !FIAT.has(item))) {
+  if (!ids || !vs) {
     send(res, 400, { error: 'ids and vs_currencies (eur, usd, gbp) are required' })
     return
   }

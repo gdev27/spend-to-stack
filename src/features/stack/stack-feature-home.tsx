@@ -26,7 +26,7 @@ import {
   COINGECKO_ATTRIBUTION,
   formatBaseUnits,
   formatFiat,
-  formatPrice,
+  formatFiatPrice,
   formatTokenAmount,
   parseSpend,
   pendingRoundupsByCurrency,
@@ -69,8 +69,8 @@ export function StackFeatureHome() {
   const [swapNotice, setSwapNotice] = useState<Notice | null>(null)
   const [legs, setLegs] = useState<ConversionLeg[] | null>(null)
   const [quote, setQuote] = useState<QuoteState | null>(null)
-  const [usdcBalance, setUsdcBalance] = useState<bigint | null>(null)
-  const [usdcError, setUsdcError] = useState<string | null>(null)
+  const [usdcSnapshot, setUsdcSnapshot] = useState<{ amount: bigint; scope: string } | null>(null)
+  const [usdcError, setUsdcError] = useState<{ message: string; scope: string } | null>(null)
   const [usdcLoading, setUsdcLoading] = useState(false)
   const [converting, setConverting] = useState(false)
   const [signing, setSigning] = useState(false)
@@ -83,6 +83,9 @@ export function StackFeatureHome() {
   const pending = useMemo(() => pendingStackEntries(entries), [entries])
   const parsedCustom = customSpend.trim() ? parseSpend(customSpend) : null
   const totalTokens = legs?.reduce((sum, leg) => sum + leg.tokens, 0) ?? 0
+  const usdcScope = account && cluster.id === 'solana:mainnet' ? `${account.address}|${cluster.url}` : null
+  const usdcBalance = usdcSnapshot?.scope === usdcScope ? usdcSnapshot.amount : null
+  const usdcMessage = usdcError?.scope === usdcScope ? usdcError.message : null
 
   function writeEntries(next: LedgerEntry[]) {
     setRawLedger(JSON.stringify(next))
@@ -116,21 +119,18 @@ export function StackFeatureHome() {
   }
 
   async function refreshUsdc() {
-    if (!account || cluster.id !== 'solana:mainnet') {
-      setUsdcBalance(null)
-      setUsdcError(null)
-      return null
-    }
+    if (!account || !usdcScope) return null
+    const scope = usdcScope
     setUsdcLoading(true)
     setUsdcError(null)
     try {
       const balance = await fetchUsdcBalance(cluster.url, account.address)
-      setUsdcBalance(balance)
+      setUsdcSnapshot({ amount: balance, scope })
       return balance
     } catch (error) {
-      setUsdcBalance(null)
-      setUsdcError(formatError(error))
-      return null
+      setUsdcSnapshot(null)
+      setUsdcError({ message: formatError(error), scope })
+      throw error
     } finally {
       setUsdcLoading(false)
     }
@@ -202,7 +202,7 @@ export function StackFeatureHome() {
     try {
       const balance = usdcBalance ?? (await refreshUsdc())
       if (balance == null) {
-        throw new Error(usdcError ?? 'USDC balance is unavailable.')
+        throw new Error('USDC balance is unavailable.')
       }
       if (balance === 0n) {
         throw new Error('This wallet has no USDC, so the swap stays off.')
@@ -385,7 +385,7 @@ export function StackFeatureHome() {
             <View className="gap-2">
               {legs.map((leg) => (
                 <Text key={leg.currency} className="text-base text-neutral-900 dark:text-white">
-                  {`${formatFiat(leg.roundup, leg.currency)} at ${formatFiat(leg.fiatPerToken, leg.currency)} per ${asset.symbol} = ${formatTokenAmount(leg.tokens)} ${asset.symbol}`}
+                  {`${formatFiat(leg.roundup, leg.currency)} at ${formatFiatPrice(leg.fiatPerToken, leg.currency)} per ${asset.symbol} = ${formatTokenAmount(leg.tokens)} ${asset.symbol}`}
                 </Text>
               ))}
               <Text className="text-lg font-semibold text-neutral-900 dark:text-white">
@@ -407,7 +407,11 @@ export function StackFeatureHome() {
           </Card.Description>
           {account ? (
             <Button isDisabled={signing || pending.length === 0} onPress={() => void onSign()}>
-              {signing ? 'Waiting for wallet...' : `Sign ${Math.min(pending.length, STACK_BATCH_LIMIT) || ''} round-up memos`.replace('  ', ' ')}
+              {signing
+                ? 'Waiting for wallet...'
+                : pending.length === 0
+                  ? 'Sign round-up memos'
+                  : `Sign ${Math.min(pending.length, STACK_BATCH_LIMIT)} round-up memos`}
             </Button>
           ) : (
             <Card.Description>Connect a wallet to batch-sign the round-up memos.</Card.Description>
@@ -431,13 +435,15 @@ export function StackFeatureHome() {
             isMainnet={cluster.id === 'solana:mainnet'}
             loading={usdcLoading}
             onQuote={() => void onQuote()}
-            onRefresh={() => void refreshUsdc()}
+            onRefresh={() => {
+              void refreshUsdc().catch(() => undefined)
+            }}
             onSwap={() => void onSwap()}
             pending={pending.length > 0}
             quote={quote}
             quoting={quoting}
             swapping={swapping}
-            usdcError={usdcError}
+            usdcError={usdcMessage}
           />
           {swapNotice ? <WalletUiStatusAlert {...swapNotice} /> : null}
         </Card.Body>
@@ -527,7 +533,9 @@ function SwapBody({
             {`Swapping ${formatBaseUnits(quote.spend, USDC_DECIMALS)} USDC`}
             {quote.spend < quote.needed ? ` of the ${formatBaseUnits(quote.needed, USDC_DECIMALS)} USDC round-up` : ''}
           </Text>
-          {inAmount ? <Text className="text-sm text-neutral-600 dark:text-neutral-300">{`Jupiter in: ${inAmount} USDC`}</Text> : null}
+          {inAmount ? (
+            <Text className="text-sm text-neutral-600 dark:text-neutral-300">{`Jupiter in: ${inAmount} USDC`}</Text>
+          ) : null}
           {outAmount ? (
             <Text className="text-sm text-neutral-600 dark:text-neutral-300">{`Jupiter out: ${outAmount} ${asset.symbol}`}</Text>
           ) : (
@@ -545,7 +553,9 @@ function SwapBody({
               {swapping ? 'Waiting for wallet...' : 'Sign and swap'}
             </Button>
           ) : (
-            <Card.Description>{quote.order.errorMessage || 'Jupiter returned a quote without a transaction.'}</Card.Description>
+            <Card.Description>
+              {quote.order.errorMessage || 'Jupiter returned a quote without a transaction.'}
+            </Card.Description>
           )}
         </View>
       ) : null}

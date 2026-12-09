@@ -88,6 +88,10 @@ export function formatFiat(amount: number, currency: FiatCurrency): string {
   return `${SYMBOL[currency]}${amount.toFixed(2)}`
 }
 
+export function formatFiatPrice(amount: number, currency: FiatCurrency): string {
+  return `${SYMBOL[currency]}${formatPrice(amount)}`
+}
+
 export function formatTokenAmount(amount: number): string {
   if (!Number.isFinite(amount)) return '0'
   if (amount === 0) return '0'

@@ -1,81 +1,88 @@
 # Spend-to-Stack
 
-**Long Tail · Seeker Mobile Apps** — permissionless bank round-ups on Solana Mobile.
+Round the spare change from a card spend up to the next whole euro, dollar, or pound, then stack it into a Solana asset.
 
-Scaffolded from the official Solana Mobile template:
+This app is the official Solana Mobile `expo-kit-wallet` template (Expo 58, Mobile Wallet Adapter already wired). The CoinGecko key stays on a small Node proxy. The APK only knows `EXPO_PUBLIC_API_BASE`.
 
-`npx solana-mobile@latest create --template gh:solana-mobile/templates/mobile/expo-kit-wallet`
+## Judge path (Android emulator)
 
-(Copied from `templates/mobile/expo-kit-wallet`.)
+1. Copy the env file and set a real CoinGecko key. Leave `JUPITER_API_KEY` empty unless you want the optional swap.
 
-## Architecture
+   ```bash
+   cp .env.example .env
+   ```
 
-- **Android app (Expo / React Native)** — on-device ledger + MWA signing. **No CoinGecko API key in the APK.**
-- **`proxy/server.mjs`** — holds `COINGECKO_API_KEY`, exposes `/price`, `/token-price`, `/quote`.
+2. Start the proxy (port 8787). It reads `.env` itself.
 
-## Quick start
+   ```bash
+   npm run proxy
+   ```
 
-```bash
-cp .env.example .env
-# set COINGECKO_API_KEY
-npm install
-node proxy/server.mjs
-# other terminal:
-npm run android
-```
+   `GET /health` should return `"ok": true` and `"coinGecko": true`.
 
-Emulator → host proxy: `EXPO_PUBLIC_API_BASE=http://10.0.2.2:8787`
+3. The example `EXPO_PUBLIC_API_BASE` is `http://10.0.2.2:8787`, which is the emulator's alias for the host machine. Restart Metro after changing it (`npm run dev`). Cleartext HTTP is enabled so the dev client can reach that host.
 
-### Round-up math tests
+   USB alternative: `adb reverse tcp:8787 tcp:8787` and set `EXPO_PUBLIC_API_BASE=http://127.0.0.1:8787`.
 
-```bash
-npx tsx src/features/roundup/roundup.test.ts
-# or
-node --experimental-strip-types src/features/roundup/roundup.test.ts
-```
+4. Install and open the dev client.
 
-### Secrets
+   ```bash
+   npm run android
+   ```
 
-```bash
-node scripts/check-secrets.mjs
-```
+   Use an emulator image with a Mobile Wallet Adapter wallet (the Solana Mobile fake wallet, or another MWA wallet sideloaded with `adb install`). Devnet is the default cluster, so memo signing does not need mainnet SOL.
 
-## Judge path (emulator, Fake Wallet)
+5. On the **Stack** tab:
 
-1. Launch app → **Simulate Spend Notification** → ledger shows €0.60 spare from €14.40.
-2. Connect via Mobile Wallet Adapter (Fake Wallet).
-3. Refresh CoinGecko conversion (proxy).
-4. **Sign batch record (MWA memo)** — completes connect + sign without funded USDC.
-5. Optional: funded mainnet USDC → Jupiter quote returns `transaction` → Sign swap.
+   - Tap **Simulate Spend**. The ledger records `You spent €14.40 at Rewe` and a **€0.60** round-up. You can type a `$` or `£` line and tap **Add spend**.
+   - Choose a target. **SOL** and **USDC** use `/price`. **BONK** uses `/token-price`.
+   - Tap **Convert round-up**. The figure comes from the proxy. If CoinGecko returns no price, the screen shows the error and no number. The card always says **Data provided by CoinGecko**.
+   - Connect the wallet and tap **Sign round-up memos**. One Mobile Wallet Adapter prompt signs a memo transaction per pending round-up (up to 8). The signatures are stored on the ledger. The memos are not submitted.
+   - The Jupiter card stays quiet on devnet. On mainnet, after you set an RPC under Settings → Cluster, a wallet that holds USDC can **Quote USDC swap** and **Sign and swap**. The swap size is the round-up converted with CoinGecko, capped by the USDC balance. An empty USDC balance leaves the swap off.
 
-## How CoinGecko API is used
-
-All via proxy (key never in APK):
-
-| Proxy route | Upstream |
-| --- | --- |
-| `/price` | `/simple/price` multi-fiat |
-| `/token-price` | `/onchain/networks/solana/tokens/{mint}` |
-| `/quote` | Jupiter `swap/v2/order` (not CoinGecko; kept on proxy for one base URL) |
-
-Attribution: **Data provided by CoinGecko**.
-
-## How Solana is used
-
-- Mobile Wallet Adapter / Seeker Connect from official template
-- Memo Program batch record
-- Jupiter USDC → target asset swap when funded
+`npm test` checks the round-up math without a device. `npm run check-secrets` checks that no API key is committed.
 
 ## APK release
 
+The release binary bakes in `EXPO_PUBLIC_API_BASE` only. Point that at the public HTTPS proxy before the build. Do not put `COINGECKO_API_KEY` or `JUPITER_API_KEY` in any `EXPO_PUBLIC_` variable.
+
 ```bash
+npm run check-secrets
 npm run android:build
-cd android && ./gradlew assembleRelease
-# upload APK to GitHub Releases (do not commit the APK)
+cd android
+./gradlew assembleRelease
 ```
 
-Or EAS Build when configured.
+The APK is `android/app/build/outputs/apk/release/app-release.apk`. Install it with `adb install -r` that path. A release build needs a signing config; the debug client (`npm run android`) is enough for the emulator judge path. EAS Build is the other release route once `eas.json` is configured.
 
-## Demo script (< 3 min)
+Do not commit the APK or a keystore.
 
-Simulate spend → ledger update → connect wallet → CoinGecko convert → sign memo.
+## CoinGecko
+
+`COINGECKO_API_KEY` is read only by `proxy/server.mjs`.
+
+| App route                        | Upstream                                                      |
+| -------------------------------- | ------------------------------------------------------------- |
+| `GET /price?ids=&vs_currencies=` | `GET /simple/price`                                           |
+| `GET /token-price?addresses=`    | `GET /onchain/simple/networks/solana/token_price/{addresses}` |
+
+`COINGECKO_API_PLAN=demo` calls `api.coingecko.com` with `x-cg-demo-api-key`. `pro` calls `pro-api.coingecko.com` with `x-cg-pro-api-key`. Onchain prices are USD. For a euro or pound round-up into BONK, the proxy also loads the tether simple price and the app multiplies. If either number is missing, conversion stops.
+
+The app does not invent a fallback price.
+
+## Solana
+
+Mobile Wallet Adapter comes from `@wallet-ui/react-native-kit` and `@solana-mobile/mobile-wallet-adapter-protocol-kit`. The wallet identity is `Spend-to-Stack` / `spend-to-stack://spend-to-stack`.
+
+Stacking builds one Memo Program transaction per pending round-up and passes the array to `signTransactions`, so the wallet shows a single batch. Devnet and testnet RPCs are built in. Mainnet stays off until an RPC URL is saved in Settings → Cluster.
+
+The optional swap calls Jupiter `GET /swap/v2/order` through `GET /quote`, the wallet signs that transaction, and `POST /quote` forwards the signed transaction to Jupiter `POST /swap/v2/execute`. `JUPITER_API_KEY` stays on the proxy. The swap is offered only when the selected cluster is mainnet, the target is not already USDC, and `getTokenAccountsByOwner` shows a USDC balance (`EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`).
+
+## Scripts
+
+```bash
+npm test
+npm run proxy
+npm run check-secrets
+npm run android
+```
