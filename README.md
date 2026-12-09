@@ -38,7 +38,7 @@ This app is the official Solana Mobile `expo-kit-wallet` template (Expo 58, Mobi
    - Choose a target. **SOL** and **USDC** use `/price`. **BONK** uses `/token-price`.
    - Tap **Convert round-up**. The figure comes from the proxy. If CoinGecko returns no price, the screen shows the error and no number. The card always says **Data provided by CoinGecko**.
    - Connect the wallet and tap **Sign round-up memos**. One Mobile Wallet Adapter prompt signs a memo transaction per pending round-up (up to 8). The signatures are stored on the ledger. The memos are not submitted.
-   - The Jupiter card stays quiet on devnet. On mainnet, after you set an RPC under Settings → Cluster, a wallet that holds USDC can **Quote USDC swap** and **Sign and swap**. The swap size is the round-up converted with CoinGecko, capped by the USDC balance. An empty USDC balance leaves the swap off.
+   - The Jupiter card stays quiet on devnet. On mainnet, after you set an RPC under Settings → Cluster, tap **Refresh** on the Jupiter card. A wallet that holds USDC can **Quote USDC swap** and **Sign and swap**. The swap size is the round-up converted with CoinGecko, capped by the USDC balance. An empty USDC balance leaves the swap off.
 
 `npm test` checks the round-up math without a device. `npm run check-secrets` checks that no API key is committed.
 
