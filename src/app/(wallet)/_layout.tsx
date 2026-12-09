@@ -23,10 +23,10 @@ export default function WalletLayout() {
               foregroundColor={foregroundColor}
               icon="wallet-outline"
               tintColor={tintColor}
-              title="Wallet"
+              title="Spend-to-Stack"
             />
           ),
-          title: 'Wallet',
+          title: 'Spend-to-Stack',
         }}
       />
       <Stack.Screen
@@ -44,6 +44,7 @@ export default function WalletLayout() {
           title: 'Activity',
         }}
       />
+
     </Stack>
   )
 }

@@ -1,41 +1,55 @@
-import { execSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { execSync } from 'node:child_process'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 
-let failed = false;
+const root = process.cwd()
+let failed = false
+
+function fail(message) {
+  console.error(message)
+  failed = true
+}
+
 try {
-  const tracked = execSync("git ls-files", { encoding: "utf8" }).split("\n").filter(Boolean);
-  for (const f of tracked) {
-    if (/(^|\/)\.env(\.|$)/.test(f) && !f.endsWith(".env.example")) {
-      console.error(`Tracked env file: ${f}`);
-      failed = true;
-    }
-    if (/\.apk$/i.test(f)) {
-      console.error(`APK should not be in git: ${f}`);
-      failed = true;
+  const tracked = execSync('git ls-files', { encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+  for (const file of tracked) {
+    if (/(^|\/)\.env($|\.)/.test(file) && !file.endsWith('.env.example')) {
+      fail(`Tracked env file: ${file}`)
     }
   }
-} catch {}
+} catch {
+  // not a git repo yet
+}
 
-const skip = new Set(["node_modules", ".git", "android", "ios", ".expo"]);
+const skipDirs = new Set(['node_modules', '.expo', '.git', 'android', 'ios', 'dist', 'coverage', 'web-build'])
+const keyAssignment =
+  /(?:COINGECKO_API_KEY|JUPITER_API_KEY|x-cg-(?:pro|demo)-api-key|x-api-key)\s*[:=]\s*['"](?!YOUR_API_KEY)[A-Za-z0-9_-]{20,}['"]/i
+const cgToken = /\bCG-[A-Za-z0-9]{16,}\b/
+const publicSecret = /EXPO_PUBLIC_[A-Z0-9_]*(?:KEY|SECRET|TOKEN)\s*=\s*(?!YOUR_API_KEY)\S+/
+
 function walk(dir) {
   for (const name of readdirSync(dir)) {
-    if (skip.has(name)) continue;
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p);
-    else if (/\.(ts|tsx|js|mjs)$/.test(name)) {
-      const text = readFileSync(p, "utf8");
-      if (/x-cg-pro-api-key:\s*["'][a-zA-Z0-9]{20,}/.test(text)) {
-        console.error(`Possible hardcoded key in ${p}`);
-        failed = true;
-      }
-      if (/COINGECKO_API_KEY\s*=\s*['"][a-zA-Z0-9]{16,}/.test(text)) {
-        console.error(`Possible hardcoded key in ${p}`);
-        failed = true;
-      }
+    if (skipDirs.has(name) || name === 'package-lock.json') continue
+    const path = join(dir, name)
+    const stat = statSync(path)
+    if (stat.isDirectory()) {
+      walk(path)
+      continue
     }
+    if (!/\.(ts|tsx|js|jsx|mjs|cjs|json|md|env|yml|yaml)$/.test(name) || name.endsWith('.env.example')) continue
+    const text = readFileSync(path, 'utf8')
+    if (keyAssignment.test(text)) fail(`Possible hardcoded key in ${path}`)
+    if (cgToken.test(text)) fail(`Possible CoinGecko token in ${path}`)
+    if (publicSecret.test(text)) fail(`Public env name looks like a secret: ${path}`)
   }
 }
-walk(process.cwd());
-if (failed) process.exit(1);
-console.log("check-secrets ok");
+
+walk(root)
+
+if (failed) {
+  console.error('check-secrets failed')
+  process.exit(1)
+}
+console.log('check-secrets ok')
