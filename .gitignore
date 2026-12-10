@@ -49,3 +49,4 @@ app-example
 .env
 !.env.example
 
+.vercel

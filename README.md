@@ -44,6 +44,8 @@ This app is the official Solana Mobile `expo-kit-wallet` template (Expo 58, Mobi
 
 ## APK release
 
+Download the installable build: [app-release.apk](https://github.com/gdev27/spend-to-stack/releases/download/v0.1.0/app-release.apk) (v0.1.0). It includes arm64-v8a and x86_64, calls `https://spend-to-stack-proxy.vercel.app` for prices, and contains no CoinGecko key. Sideload it on a phone or an x86_64 emulator, then connect a Mobile Wallet Adapter wallet. It is signed with the debug keystore.
+
 The release binary bakes in `EXPO_PUBLIC_API_BASE` only. Point that at the public HTTPS proxy before the build. Do not put `COINGECKO_API_KEY` or `JUPITER_API_KEY` in any `EXPO_PUBLIC_` variable.
 
 ```bash
@@ -61,7 +63,7 @@ Do not commit the APK or a keystore.
 
 The app is a native Expo Android build from the official Mobile Wallet Adapter template. Connect and sign through Mobile Wallet Adapter. Stacking submits memo transactions with `signAndSendTransactions`. A Seeker name and the Seeker Genesis Token show on the home screen when the connected wallet has them. Share a payment text into the app to log the amount. A local notification reminds you while round-ups are waiting. The ledger stays on the device. No CoinGecko key is in the APK.
 
-The release APK is built only after `EXPO_PUBLIC_API_BASE` points at the public HTTPS proxy (`fly deploy` from this folder, with `COINGECKO_API_KEY` set on the host). `GET /health` must report CoinGecko up before `npm run android:build` and `cd android && ./gradlew assembleRelease`. Link that APK from a GitHub release. The debug client (`npm run android`) is the emulator path with Fake Wallet.
+The release APK is built with `EXPO_PUBLIC_API_BASE=https://spend-to-stack-proxy.vercel.app`. `GET /health` on that host reports CoinGecko up. The debug client (`npm run android`) is the emulator path with Fake Wallet.
 
 ## dApp Store
 
