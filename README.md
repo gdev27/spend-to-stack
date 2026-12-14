@@ -92,7 +92,7 @@ The optional swap calls Jupiter `GET /swap/v2/order` through `GET /quote`, the w
 
 ## Screenshots
 
-The recording is [docs/demo.mp4](docs/demo.mp4). The frames are:
+The recording is https://youtu.be/zqh4xPJgkEE (76 seconds, unlisted, anyone with the link). The frames are:
 
 - `docs/01-spare-change.png` — the hero, the round-up rule, and the asset cards
 - `docs/02-log-spend.png` — the keypad and the live “€14.40 keeps €0.60” line
